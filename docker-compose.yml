@@ -83,34 +83,6 @@ services:
     networks:
       - kinshield-net
 
-  adminer:
-    image: adminer:4
-    container_name: kinshield-adminer
-    profiles: ["tools"]
-    restart: unless-stopped
-    ports:
-      - "${ADMINER_PORT:-8080}:8080"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - kinshield-net
-
-  redis-commander:
-    image: rediscommander/redis-commander:latest
-    container_name: kinshield-redis-ui
-    profiles: ["tools"]
-    restart: unless-stopped
-    environment:
-      REDIS_HOSTS: local:redis:6379
-    ports:
-      - "${REDIS_UI_PORT:-8081}:8081"
-    depends_on:
-      redis:
-        condition: service_healthy
-    networks:
-      - kinshield-net
-
 volumes:
   kinshield_pg_data:
   kinshield_redis_data:
