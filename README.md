@@ -4,10 +4,10 @@ Local infrastructure stack (**PostgreSQL 16** + **Redis 7** + **MinIO S3**) cho 
 
 ## Dịch vụ & Cổng mặc định
 
-| Service | Image | Port | Ghi chú |
-| :--- | :--- | :---: | :--- |
-| **PostgreSQL** | `postgres:16-alpine` | `5432` | Tự chạy schema khởi tạo `init/postgres/001_init.sql` (`family_rooms`, `incident_reports`, `community_denylist`) |
-| **Redis** | `redis:7-alpine` | `6379` | Bật AOF persistence — dùng cho Socket.IO adapter, Cool-Off TTL & cache Tầng 1 |
+| Service        | Image                |      Port       | Ghi chú                                                                                                                                     |
+| :------------- | :------------------- | :-------------: | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| **PostgreSQL** | `postgres:16-alpine` |     `5432`      | Database của từng backend được khởi tạo bằng migration do backend đó sở hữu.                                                                |
+| **Redis**      | `redis:7-alpine`     |     `6379`      | Bật AOF persistence — dùng cho Socket.IO adapter, Cool-Off TTL & cache Tầng 1                                                               |
 | **MinIO (S3)** | `minio/minio:latest` | `9000` / `9001` | S3 API (`:9000`) + Web Console (`http://localhost:9001`). Tự tạo sẵn 3 bucket: `kinshield-evidence`, `kinshield-reports`, `kinshield-audio` |
 
 ## Cách chạy
@@ -18,6 +18,9 @@ copy .env.example .env
 
 # 2. Bật Postgres + Redis + MinIO (tự khởi tạo 3 bucket S3)
 docker compose up -d
+
+# Tạo schema của Core bằng TypeORM migrations sau khi PostgreSQL healthy.
+npm --prefix ..\KinShield-Core run migration:run
 
 # Kiểm tra trạng thái healthy
 docker compose ps
