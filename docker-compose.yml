@@ -82,10 +82,23 @@ services:
     networks:
       - kinshield-net
 
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: kinshield-qdrant
+    restart: unless-stopped
+    ports:
+      - "${QDRANT_HTTP_PORT:-6333}:6333"
+      - "${QDRANT_GRPC_PORT:-6334}:6334"
+    volumes:
+      - kinshield_qdrant_data:/qdrant/storage
+    networks:
+      - kinshield-net
+
 volumes:
   kinshield_pg_data:
   kinshield_redis_data:
   kinshield_minio_data:
+  kinshield_qdrant_data:
 
 networks:
   kinshield-net:
