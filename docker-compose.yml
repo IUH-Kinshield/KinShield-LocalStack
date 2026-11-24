@@ -38,6 +38,51 @@ services:
     networks:
       - kinshield-net
 
+  minio:
+    image: minio/minio:latest
+    container_name: kinshield-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-kinshield}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-kinshield_minio_pass}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - kinshield_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - kinshield-net
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: kinshield-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-kinshield}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-kinshield_minio_pass}
+      S3_BUCKET_EVIDENCE: ${S3_BUCKET_EVIDENCE:-kinshield-evidence}
+      S3_BUCKET_REPORTS: ${S3_BUCKET_REPORTS:-kinshield-reports}
+      S3_BUCKET_AUDIO: ${S3_BUCKET_AUDIO:-kinshield-audio}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 \"$${MINIO_ROOT_USER}\" \"$${MINIO_ROOT_PASSWORD}\" &&
+      mc mb --ignore-existing local/$${S3_BUCKET_EVIDENCE} &&
+      mc mb --ignore-existing local/$${S3_BUCKET_REPORTS} &&
+      mc mb --ignore-existing local/$${S3_BUCKET_AUDIO} &&
+      echo 'MinIO buckets initialized successfully.'
+      "
+    restart: "no"
+    networks:
+      - kinshield-net
+
   adminer:
     image: adminer:4
     container_name: kinshield-adminer
@@ -69,6 +114,7 @@ services:
 volumes:
   kinshield_pg_data:
   kinshield_redis_data:
+  kinshield_minio_data:
 
 networks:
   kinshield-net:
